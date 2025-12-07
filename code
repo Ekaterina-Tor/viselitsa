@@ -1,0 +1,184 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <random>
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+
+using namespace std;
+
+// ASCII-арт виселицы (0–6 ошибок)
+vector<string> hangmanStages = {
+    "  +---+\n"
+    "  |   |\n"
+    "      |\n"
+    "      |\n"
+    "      |\n"
+    "      |\n"
+    "=========\n",
+
+    "  +---+\n"
+    "  |   |\n"
+    "  O   |\n"
+    "      |\n"
+    "      |\n"
+    "      |\n"
+    "=========\n",
+
+    "  +---+\n"
+    "  |   |\n"
+    "  O   |\n"
+    "  |   |\n"
+    "      |\n"
+    "      |\n"
+    "=========\n",
+
+    "  +---+\n"
+    "  |   |\n"
+    "  O   |\n"
+    " /|   |\n"
+    "      |\n"
+    "      |\n"
+    "=========\n",
+
+    "  +---+\n"
+    "  |   |\n"
+    "  O   |\n"
+    " /|\\  |\n"
+    "      |\n"
+    "      |\n"
+    "=========\n",
+
+    "  +---+\n"
+    "  |   |\n"
+    "  O   |\n"
+    " /|\\  |\n"
+    " /    |\n"
+    "      |\n"
+    "=========\n",
+
+    "  +---+\n"
+    "  |   |\n"
+    "  O   |\n"
+    " /|\\  |\n"
+    " / \\  |\n"
+    "      |\n"
+    "=========\n"
+};
+
+// Банк слов внутри программы
+vector<string> wordBank = {
+    "APPLE", "BANANA", "PROGRAM", "COMPUTER", "HELLO",
+    "PYTHON", "LANGUAGE", "KEYBOARD", "WINDOW", "MONITOR",
+    "PRINTER", "MOUSE", "NOTEBOOK", "ROBOT", "ENGINE",
+    "VECTOR", "STRING", "PLAYER", "PUZZLE", "BUTTON"
+};
+
+// Выбор случайного слова
+string chooseRandomWord() {
+    random_device rd;
+    mt19937 gen(rd());
+    uniform_int_distribution<> dist(0, wordBank.size() - 1);
+    return wordBank[dist(gen)];
+}
+
+// Печать игрового состояния
+void printGameState(const string& hidden, int wrong, const vector<char>& entered) {
+    cout << "\n" << hangmanStages[wrong] << endl;
+
+    cout << "Слово: ";
+    for (char c : hidden) cout << c << " ";
+    cout << "\nОшибки: " << wrong << "/6\n";
+
+    cout << "Введённые буквы: ";
+    if (entered.empty()) cout << "(нет)";
+    else for (char c : entered) cout << c << " ";
+    cout << "\n";
+}
+
+// Основная игра
+void playGame(const string& secret) {
+    const int maxWrong = 6;
+    string hidden(secret.size(), '_');
+
+    vector<char> enteredLetters;
+    int wrong = 0;
+    int attempts = 0;
+
+    auto start = chrono::steady_clock::now();
+
+    cout << "\n=============================\n";
+    cout << "     ИГРА «ВИСЕЛИЦА»\n";
+    cout << "=============================\n\n";
+
+    cout << "Загадано слово из " << secret.size() << " букв.\n";
+
+    while (hidden != secret && wrong < maxWrong) {
+        printGameState(hidden, wrong, enteredLetters);
+
+        cout << "Введите букву: ";
+        string input;
+        cin >> input;
+        char guess = toupper(input[0]);
+
+        attempts++;
+        enteredLetters.push_back(guess);
+
+        bool found = false;
+        for (size_t i = 0; i < secret.size(); i++) {
+            if (secret[i] == guess && hidden[i] == '_') {
+                hidden[i] = guess;
+                found = true;
+            }
+        }
+
+        if (!found) {
+            wrong++;
+            cout << "Нет такой буквы!\n";
+        }
+        else {
+            cout << "Есть совпадение!\n";
+        }
+    }
+
+    auto end = chrono::steady_clock::now();
+    long timeSpent = chrono::duration_cast<chrono::seconds>(end - start).count();
+
+    cout << "\n===== ИТОГ =====\n";
+    printGameState(hidden, wrong, enteredLetters);
+
+    if (hidden == secret)
+        cout << "🎉 Вы победили!\n";
+    else
+        cout << "💀 Вы проиграли. Загаданное слово: " << secret << "\n";
+
+    cout << "Всего попыток: " << attempts << endl;
+    cout << "Время игры: " << timeSpent << " секунд\n";
+    cout << "Введённые буквы: ";
+    for (char c : enteredLetters) cout << c << " ";
+    cout << "\n=================\n";
+}
+
+// Запрос — хочет ли пользователь сыграть снова
+bool askPlayAgain() {
+    cout << "\nСыграть ещё раз? (y/n): ";
+    string answer;
+    cin >> answer;
+
+    char c = tolower(answer[0]);
+    return (c == 'y');
+}
+
+int main() {
+    setlocale(LC_ALL, "");
+
+    do {
+        string secret = chooseRandomWord();
+        playGame(secret);
+    } while (askPlayAgain());
+
+    cout << "\nСпасибо за игру! До свидания!\n";
+
+    return 0;
+}
